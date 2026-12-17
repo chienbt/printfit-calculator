@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrintFit Preflight - no-login calculator</title>
+<meta name="description" content="Estimate print resolution (PPI) of a photo for a paper size from its pixel size. No login, no upload.">
+<style>
+:root{--bg:#f4f1e8;--card:#fffdf8;--ink:#1c2226;--muted:#566059;--line:#d8d1c0;--accent:#0b5c4f;--accent-ink:#ffffff;--focus:#b34700}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 40px}
+header h1{margin:0 0 4px;font-size:1.55rem;line-height:1.2;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted)}
+.tag{display:inline-block;font:600 .75rem/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.grid{display:grid;gap:16px;margin-top:20px}
+@media(min-width:760px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+h2{margin:0 0 12px;font-size:1rem;letter-spacing:.02em}
+label,legend{display:block;font-weight:600;font-size:.92rem;margin:0 0 4px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.field{margin-bottom:12px}
+.row .field{margin-bottom:0}
+input[type=number],select{width:100%;min-height:44px;padding:8px 10px;font:inherit;color:var(--ink);background:#fff;border:1px solid #8c8670;border-radius:6px}
+fieldset{border:0;margin:0 0 12px;padding:0}
+.seg{display:flex;gap:8px}
+.seg label{flex:1;margin:0;font-weight:500}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:block;text-align:center;min-height:44px;padding:10px 8px;border:1px solid #8c8670;border-radius:6px;background:#fff;cursor:pointer}
+.seg input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.seg input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hint{font-size:.85rem;color:var(--muted);margin:4px 0 0}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.presets button{min-height:44px;padding:8px 12px;font:inherit;font-size:.9rem;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--accent);border-radius:6px;cursor:pointer}
+.presets button:hover{background:#e6f1ee}
+.err{color:#8a1c06;font-weight:600;min-height:1.3em;margin:0 0 8px}
+dl{margin:0}
+.line{display:grid;grid-template-columns:minmax(0,9.5rem) minmax(0,1fr);gap:2px 12px;padding:8px 0;border-top:1px solid var(--line)}
+.line:first-child{border-top:0}
+dt{color:var(--muted);font-size:.9rem}
+dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:420px){.line{grid-template-columns:1fr}}
+.num{font:700 1.7rem/1.1 ui-monospace,Consolas,monospace}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:.9rem}
+.b-good{background:#d9f0e2;color:#0a4429}
+.b-ok{background:#fbeabd;color:#5a3900}
+.b-risky{background:#fad3c6;color:#781b06}
+.b-blurry{background:#f2aca0;color:#560d03}
+.est{font-size:.85rem;color:var(--muted);margin:12px 0 0}
+svg{display:block;width:100%;max-width:260px;height:auto;margin:0 auto 8px}
+.cap{font-size:.8rem;color:var(--muted);text-align:center;margin:0 0 8px}
+footer{margin-top:24px;font-size:.88rem;color:var(--muted)}
+footer a{color:var(--accent);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="tag">Preflight</div>
+  <h1>PrintFit Preflight - no-login calculator</h1>
+  <p>Type your photo size in pixels and pick a paper. You get the estimated print resolution, the white margins or the crop, and the largest paper that still reaches 300 and 200 PPI. Your photo is never uploaded: only the numbers you type are used, and they stay in this page.</p>
+</header>
+
+<div class="grid">
+<section class="card" aria-labelledby="in-h">
+  <h2 id="in-h">Your photo and paper</h2>
+  <div class="row">
+    <div class="field"><label for="w">Photo width (px)</label><input id="w" type="number" inputmode="numeric" min="1" max="10000000" step="1" value="4032"></div>
+    <div class="field"><label for="h">Photo height (px)</label><input id="h" type="number" inputmode="numeric" min="1" max="10000000" step="1" value="3024"></div>
+  </div>
+  <div class="field"><label for="paper">Paper size</label><select id="paper"></select></div>
+  <fieldset>
+    <legend>Mode</legend>
+    <div class="seg">
+      <label><input type="radio" name="mode" value="fit" checked><span>Fit - whole photo, white margins</span></label>
+      <label><input type="radio" name="mode" value="fill"><span>Fill - crop to the sheet</span></label>
+    </div>
+  </fieldset>
+  <div class="field"><label for="orient">Orientation</label>
+    <select id="orient"><option value="auto">Auto (follows the photo)</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
+  </div>
+  <p id="err" class="err" role="alert"></p>
+  <h2 id="ex-h">Try an example</h2>
+  <div class="presets" role="group" aria-labelledby="ex-h" id="presets"></div>
+</section>
+
+<section class="card" aria-labelledby="out-h">
+  <h2 id="out-h">Result</h2>
+  <div id="art"></div>
+  <div id="out" aria-live="polite"></div>
+</section>
+</div>
+
+<footer>
+  <p>Same maths as the PrintFit Preflight agent on ASI:One: <a href="https://asi1.ai/ai/agent1qfwryxfdusurk6n3mjn9zjaw608fn7ny6hx4284hyyuaarwcv0fj236qsyz" target="_blank" rel="noopener noreferrer">open the agent</a>.</p>
+  <p>The photo is never uploaded: only numbers are typed. This page makes no network calls, uses no cookies and no tracking.</p>
+</footer>
+</div>
+
+<script>
+// 1:1 JavaScript port of printfit_agent/core.py (+ the display helpers of service.py).
+// Pure functions, no DOM, no network. Lengths in millimetres, source sizes in pixels.
+
+const PAPERS = [
+  { id: 'a4', name: 'A4', width: 210, height: 297 },
+  { id: 'a5', name: 'A5', width: 148, height: 210 },
+  { id: 'a6', name: 'A6', width: 105, height: 148 },
+  { id: 'letter', name: 'Letter', width: 215.9, height: 279.4 },
+  { id: '10x15', name: '10 x 15 cm', width: 100, height: 150 },
+  { id: '13x18', name: '13 x 18 cm', width: 130, height: 180 },
+  { id: '20x25', name: '20 x 25 cm', width: 200, height: 250 },
+  { id: '4x6in', name: '4 x 6 in', width: 101.6, height: 152.4 },
+  { id: '5x7in', name: '5 x 7 in', width: 127, height: 177.8 },
+  { id: '8x10in', name: '8 x 10 in', width: 203.2, height: 254 },
+  { id: 'a3', name: 'A3', width: 297, height: 420 },
+  { id: '50x70', name: '50 x 70 cm', width: 500, height: 700 },
+];
+const BY_AREA = PAPERS.map((p, i) => [p, i])
+  .sort((a, b) => (b[0].width * b[0].height) - (a[0].width * a[0].height) || a[1] - b[1])
+  .map((x) => x[0]); // stable, like Python sorted(..., reverse=True)
+const MM_PER_INCH = 25.4;
+const MAX_SIDE = 10_000_000;
+
+// Math.round is already half-up, same as core._js_round.
+const jsRound = (x) => Math.floor(x + 0.5);
+const validPixels = (n) => typeof n === 'number' && Number.isFinite(n) && Number.isInteger(n) && n > 0;
+const outputPixels = (mm) => jsRound((mm * 300) / MM_PER_INCH);
+
+function paperFor(paperId, orientation, photo) {
+  const [w, h] = photo;
+  const paper = PAPERS.find((p) => p.id === paperId);
+  if (!paper || !['auto', 'portrait', 'landscape'].includes(orientation)) {
+    throw new Error('Invalid paper or orientation');
+  }
+  const landscape = orientation === 'landscape' || (orientation === 'auto' && w > h);
+  const out = { ...paper };
+  if (landscape) { out.width = paper.height; out.height = paper.width; }
+  return out;
+}
+
+function rateDpi(dpi) {
+  if (dpi >= 300) return 'good';
+  if (dpi >= 200) return 'ok';
+  return dpi >= 150 ? 'risky' : 'blurry';
+}
+
+const loss = (px, original, scale) => ({ mm: px * scale, percent: (100 * px) / original });
+
+function analyze(photo, paperId, orientation = 'auto', mode = 'fit', position = 0.5) {
+  const [pw, ph] = photo;
+  if (!validPixels(pw) || !validPixels(ph) || !['fit', 'fill'].includes(mode)
+      || typeof position !== 'number' || !Number.isFinite(position)) {
+    throw new Error('Invalid dimensions, mode or crop position');
+  }
+  position = Math.max(0, Math.min(1, position));
+  const paper = paperFor(paperId, orientation, [pw, ph]);
+  const pixels = { width: outputPixels(paper.width), height: outputPixels(paper.height) };
+  const source = { x: 0, y: 0, width: pw, height: ph };
+  const target = { x: 0, y: 0, width: paper.width, height: paper.height };
+  const sx = paper.width / pw;
+  const sy = paper.height / ph;
+  const scale = mode === 'fill' ? Math.max(sx, sy) : Math.min(sx, sy);
+  let axis = null;
+  let overflow = 0;
+  let dx = 0;
+  let dy = 0;
+  if (Math.abs(sx - sy) > scale * 1e-12) {
+    if (mode === 'fit') {
+      if (sx < sy) {
+        target.height = ph * scale;
+        target.y = (paper.height - target.height) / 2;
+      } else {
+        target.width = pw * scale;
+        target.x = (paper.width - target.width) / 2;
+      }
+    } else if (sx < sy) {
+      axis = 'x';
+      source.width = paper.width / scale;
+      dx = pw - source.width;
+      source.x = dx * position;
+      overflow = (dx + dy) * scale;
+    } else {
+      axis = 'y';
+      source.height = paper.height / scale;
+      dy = ph - source.height;
+      source.y = dy * position;
+      overflow = (dx + dy) * scale;
+    }
+  }
+  const cuts = {
+    left: loss(source.x, pw, scale),
+    right: loss(dx - source.x, pw, scale),
+    top: loss(source.y, ph, scale),
+    bottom: loss(dy - source.y, ph, scale),
+  };
+  const cutPercent = 100 * (dx / pw + dy / ph);
+  const perW = (pw * MM_PER_INCH) / paper.width;
+  const perH = (ph * MM_PER_INCH) / paper.height;
+  const density = mode === 'fit'
+    ? Math.max(perW, perH)
+    : Math.min((source.width * MM_PER_INCH) / paper.width, (source.height * MM_PER_INCH) / paper.height);
+  const nearest = jsRound(density);
+  const dpi = Math.abs(density - nearest) < 1e-10 ? nearest : density;
+  return { paper, pixels, source, target, cuts, cutPercent, axis, overflow, position, dpi, quality: rateDpi(dpi) };
+}
+
+function largestPaper(photo, minDpi, orientation = 'auto', mode = 'fit') {
+  if (typeof minDpi !== 'number' || !Number.isFinite(minDpi) || minDpi <= 0) throw new Error('Invalid DPI goal');
+  for (const p of BY_AREA) {
+    const r = analyze(photo, p.id, orientation, mode);
+    if (r.dpi >= minDpi) return r.paper;
+  }
+  return null;
+}
+
+// ---- display helpers (service.py) ----
+
+// Nearest whole PPI, but never rounded up across a rating threshold (150, 200, 300).
+function ppiDisplay(x) {
+  const r = Math.floor(x + 0.5);
+  for (const t of [150, 200, 300]) if (x < t && t <= r) return Math.floor(x);
+  return r;
+}
+const floor1 = (x) => Math.floor(x * 10) / 10;
+
+// Python f"{x:.1f}": exact decimal value of the double, ties to even (JS toFixed ties go up).
+function fmt1(x) {
+  if (Object.is(x, -0)) return '-0.0';
+  const exact = Math.abs(x).toFixed(40); // exact expansion for the magnitudes used here
+  const [ip, fp] = exact.split('.');
+  let digits = BigInt(ip + fp[0]);
+  const rest = fp.slice(1);
+  const half = rest[0] > '5' || (rest[0] === '5' && /[1-9]/.test(rest.slice(1)));
+  const isTie = rest[0] === '5' && !/[1-9]/.test(rest.slice(1));
+  if (half || (isTie && digits % 2n === 1n)) digits += 1n;
+  let s = digits.toString().padStart(2, '0');
+  s = `${s.slice(0, -1)}.${s.slice(-1)}`;
+  return (x < 0 ? '-' : '') + s;
+}
+
+function largestWith(photo, goal, mode, orientation) {
+  const p = largestPaper(photo, goal, orientation, mode);
+  if (p === null) return null;
+  const r = analyze(photo, p.id, orientation, mode);
+  return {
+    id: r.paper.id, name: r.paper.name, width: r.paper.width, height: r.paper.height,
+    ppi: ppiDisplay(r.dpi), printedW: fmt1(r.target.width), printedH: fmt1(r.target.height),
+  };
+}
+
+// Everything the agent reply shows. paperId null = overview (largest papers only).
+function report(w, h, paperId, orientation = 'auto', mode = 'fit') {
+  let calc = null;
+  if (paperId) {
+    const r = analyze([w, h], paperId, orientation, mode);
+    const t = r.target;
+    const cuts = {};
+    for (const k of Object.keys(r.cuts)) cuts[k] = { mm: fmt1(r.cuts[k].mm), percent: fmt1(r.cuts[k].percent) };
+    calc = {
+      paper: { id: r.paper.id, name: r.paper.name, width: r.paper.width, height: r.paper.height },
+      printedW: fmt1(t.width), printedH: fmt1(t.height),
+      dpiRaw: r.dpi, ppi: ppiDisplay(r.dpi), quality: r.quality,
+      resultPpi: fmt1(floor1(r.dpi)), cutPercent: fmt1(r.cutPercent),
+      axis: r.axis, marginX: fmt1(t.x), marginY: fmt1(t.y), cuts,
+    };
+  }
+  return { calc, at300: largestWith([w, h], 300, mode, orientation), at200: largestWith([w, h], 200, mode, orientation) };
+}
+
+// Reply wording (service.py, English).
+const RISK_TEXT = {
+  good: 'low (300 PPI or more)',
+  ok: 'moderate (200-299 PPI)',
+  risky: 'high (150-199 PPI, soft detail)',
+  blurry: 'very high (below 150 PPI)',
+};
+const ESTIMATE_TEXT = 'This is an estimate from pixel count and paper size only. '
+  + 'It does not check focus, blur, the printer or the viewing distance.';
+</script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var G = function (n) { return String(n); }; // same as Python {:g} for the paper table values
+  var PRESETS = [
+    { label: '4032x3024, A4, fit', w: 4032, h: 3024, paper: 'a4', mode: 'fit' },
+    { label: '6000x4000, 50x70 cm, fill', w: 6000, h: 4000, paper: '50x70', mode: 'fill' },
+    { label: '3000x2000, biggest at 300 PPI', w: 3000, h: 2000, paper: '', mode: 'fit' },
+    { label: '1080x1350, 4x6 in, fill', w: 1080, h: 1350, paper: '4x6in', mode: 'fill' },
+    { label: '3024x4032 portrait, 5x7 in, fill', w: 3024, h: 4032, paper: '5x7in', mode: 'fill' }
+  ];
+  var MODE_TEXT = { fit: 'fit (whole photo, white margins)', fill: 'fill (crop to the sheet)' };
+
+  var sel = $('paper');
+  var none = document.createElement('option');
+  none.value = ''; none.textContent = 'No paper - list the largest papers only';
+  sel.appendChild(none);
+  PAPERS.forEach(function (p) {
+    var o = document.createElement('option');
+    o.value = p.id; o.textContent = p.name;
+    sel.appendChild(o);
+  });
+  sel.value = 'a4';
+
+  function mode() { return document.querySelector('input[name=mode]:checked').value; }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function line(dl, k, v, strong) {
+    var d = el('div', 'line');
+    d.appendChild(el('dt', '', k));
+    var dd = el('dd');
+    if (v && v.nodeType) dd.appendChild(v); else dd.textContent = v;
+    d.appendChild(dd);
+    dl.appendChild(d);
+    return dd;
+  }
+  function paperText(p) { return p.name + ' (' + G(p.width) + ' x ' + G(p.height) + ' mm)'; }
+  function largestText(f) {
+    if (!f) return 'none of the supported papers';
+    return paperText(f) + ', ' + f.ppi + ' PPI, printed image ' + f.printedW + ' x ' + f.printedH + ' mm';
+  }
+
+  // Sketch of the sheet: fit = image inside the sheet; fill = photo larger than the sheet, edges cut.
+  function sketch(r, md) {
+    var a = r.raw, pw = a.paper.width, ph = a.paper.height;
+    var W = 240, H = 180, pad = 14;
+    var ew = pw, eh = ph; // extent to fit in the drawing: the photo is larger than the sheet in fill
+    if (md === 'fill') { var k0 = pw / a.source.width; ew = Math.max(pw, a.photoW * k0); eh = Math.max(ph, a.photoH * k0); }
+    var s = Math.min((W - 2 * pad) / ew, (H - 2 * pad) / eh);
+    var sw = pw * s, sh = ph * s, x0 = (W - sw) / 2, y0 = (H - sh) / 2;
+    var f = function (n) { return n.toFixed(2); };
+    var rect = function (x, y, w, h, fill, stroke, dash) {
+      return '<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(Math.max(w, 0)) + '" height="' + f(Math.max(h, 0)) +
+        '" fill="' + fill + '" stroke="' + stroke + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+    };
+    var label, body;
+    if (md === 'fit') {
+      label = 'Paper sheet with the photo placed inside; any gap is a white margin';
+      body = rect(x0, y0, sw, sh, '#ffffff', '#566059') +
+        rect(x0 + a.target.x * s, y0 + a.target.y * s, a.target.width * s, a.target.height * s, '#9cc9bf', '#0b5c4f');
+    } else {
+      label = 'Photo covering the paper sheet; the part outside the sheet is cut';
+      var mmPx = pw / a.source.width; // mm of paper per photo pixel (same on both axes in fill)
+      body = rect(x0 - a.source.x * mmPx * s, y0 - a.source.y * mmPx * s, a.photoW * mmPx * s, a.photoH * mmPx * s, '#e9d9d3', '#8a1c06', '4 3') +
+        rect(x0, y0, sw, sh, '#9cc9bf', '#0b5c4f');
+    }
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + label + '">' + body + '</svg>';
+  }
+
+  function render() {
+    var out = $('out'), art = $('art'), err = $('err');
+    out.textContent = ''; art.textContent = ''; err.textContent = '';
+    var w = Number($('w').value), h = Number($('h').value);
+    var md = mode(), pid = sel.value, ori = $('orient').value;
+    if ($('w').value === '' || $('h').value === '') { err.textContent = 'Enter the photo width and height in pixels.'; return; }
+    if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 || w > MAX_SIDE || h > MAX_SIDE) {
+      err.textContent = 'Photo size must be whole pixels between 1 and ' + MAX_SIDE + '.'; return;
+    }
+    var r = report(w, h, pid || null, ori, md);
+    var dl = el('dl');
+    line(dl, 'Photo', w + ' x ' + h + ' px');
+    if (r.calc) {
+      var c = r.calc;
+      r.raw = analyze([w, h], pid, ori, md); r.raw.photoW = w; r.raw.photoH = h;
+      art.innerHTML = sketch(r, md); // numbers and fixed strings only, no user text
+      art.appendChild(el('p', 'cap', md === 'fit' ? 'Sheet and placed photo (gap = white margin)' : 'Sheet (green) and photo (dashed): outside the sheet is cut'));
+      line(dl, 'Paper', paperText(c.paper));
+      line(dl, 'Mode', MODE_TEXT[md]);
+      line(dl, 'Printed image', c.printedW + ' x ' + c.printedH + ' mm');
+      line(dl, 'Estimated print resolution', el('span', 'num', c.ppi + ' PPI'));
+      var b = el('span', 'badge b-' + c.quality, RISK_TEXT[c.quality]);
+      line(dl, 'Resolution risk', b);
+      if (md === 'fill') {
+        if (c.axis === null) line(dl, 'Cut on each side (fill)', 'Nothing is cut.');
+        else {
+          var sides = c.axis === 'x' ? ['left', 'right'] : ['top', 'bottom'];
+          line(dl, 'Cut on each side (fill)', sides.map(function (k) {
+            return k + ' ' + c.cuts[k].mm + ' mm (' + c.cuts[k].percent + '%)';
+          }).join(', ') + '; ' + c.cutPercent + '% of the photo area');
+        }
+      } else {
+        line(dl, 'White margins', 'left/right ' + c.marginX + ' mm, top/bottom ' + c.marginY + ' mm.');
+      }
+    } else {
+      line(dl, 'Mode', MODE_TEXT[md]);
+    }
+    line(dl, 'Largest paper reaching 300 PPI', largestText(r.at300));
+    line(dl, 'Largest paper reaching 200 PPI', largestText(r.at200));
+    out.appendChild(dl);
+    out.appendChild(el('p', 'est', ESTIMATE_TEXT));
+  }
+
+  var box = $('presets');
+  PRESETS.forEach(function (p) {
+    var b = el('button', '', p.label);
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      $('w').value = p.w; $('h').value = p.h; sel.value = p.paper;
+      document.querySelector('input[name=mode][value=' + p.mode + ']').checked = true;
+      $('orient').value = 'auto';
+      render();
+      $('out').scrollIntoView && $('out').scrollIntoView({ block: 'nearest' });
+    });
+    box.appendChild(b);
+  });
+  ['w', 'h'].forEach(function (id) { $(id).addEventListener('input', render); });
+  sel.addEventListener('change', render);
+  $('orient').addEventListener('change', render);
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=mode]'), function (i) { i.addEventListener('change', render); });
+  render();
+})();
+</script>
+</body>
+</html>
